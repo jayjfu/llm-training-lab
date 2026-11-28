@@ -1,0 +1,3 @@
+defaults: _base.yaml
+train:
+  scale_rewards: false  # Dr. GRPO: advantage = reward - group mean, not divided by the group std

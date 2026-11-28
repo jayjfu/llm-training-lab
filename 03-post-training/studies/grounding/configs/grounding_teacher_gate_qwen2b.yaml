@@ -1,0 +1,14 @@
+defaults: _base.yaml
+model: Qwen/Qwen3.5-2B  # smoke test for grounding_teacher2b_grpo: 5 steps
+train:
+  loss_normalization: token  # the base recipe of GRPO Variants
+  train_dtype: bfloat16  # the settings that fit a larger model next to its vLLM copy
+  reference: adapter_off  # KL reference from the policy's base weights, no second model
+  vllm_gpu_memory_utilization: 0.3
+  micro_batch_size: 4
+  no_grad_batch_size: 8
+  log_memory: true
+  max_steps: 5
+  save_steps: 0
+  snapshot_steps: 5
+  log_rollouts_every: 0

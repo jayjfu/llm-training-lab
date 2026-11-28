@@ -1,0 +1,3 @@
+defaults: _base.yaml
+train:
+  num_iterations: 2  # two updates per rollout batch (the second is off-policy and clipped at epsilon 0.2)

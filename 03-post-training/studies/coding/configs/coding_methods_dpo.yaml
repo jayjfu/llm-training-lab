@@ -1,0 +1,7 @@
+defaults: ../../../configs/preference/dpo_math.yaml
+task: code
+dataset: KodCode/KodCode-Light-RL-10K
+eval_size: 500
+pairs:
+  name: code_sft_full_lr2e5
+  max_completion_length: 1024

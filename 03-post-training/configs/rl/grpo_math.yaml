@@ -4,9 +4,9 @@ train:
   max_steps: -1
   learning_rate: 5.0e-6
   weight_decay: 0.01
-  warmup_steps: 0.1  # <1 = ratio of total steps
+  warmup_steps: 0.1  # <1: ratio
   prompts_per_step: 2
-  micro_batch_size: 2  # rollouts per forward/backward; full-vocab log-probs are the memory peak
+  micro_batch_size: 1
   use_vllm: true
   num_generations: 4
   num_iterations: 2
@@ -18,4 +18,5 @@ train:
   beta: 0.04
   epsilon: 0.2
   max_grad_norm: 1.0
+  save_steps: 100
   seed: 42

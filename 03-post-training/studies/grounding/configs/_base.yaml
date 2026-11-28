@@ -1,0 +1,36 @@
+defaults: ../../../configs/rl/grpo_math.yaml
+model: Qwen/Qwen3.5-0.8B  # instruct model: it already emits bbox_2d JSON, so no SFT warm-up
+task: grounding
+datasets: [refcoco, refcoco_plus, refcocog]
+prompts_per_dataset: 6000  # leakage-filtered train expressions, balanced; 18k >= max_steps * prompts_per_step
+data_seed: 0
+enable_thinking: false
+rewards: [grounding_iou]
+lora:  # all linear layers
+  r: 64
+  alpha: 128
+train:
+  epochs: 1
+  max_steps: 300
+  learning_rate: 1.0e-5  # best of 5e-6, 1e-5, 2e-5
+  lr_schedule: wsd  # wsd: warmup, constant, then linear decay over the last wsd_decay_fraction (best); cosine: warmup then cosine decay
+  wsd_decay_fraction: 0.2
+  warmup_steps: 0.05
+  prompts_per_step: 16
+  num_generations: 8
+  num_iterations: 1  # on-policy: one update per rollout batch
+  micro_batch_size: 8  # 24.5 GB peak with LoRA on a 32 GB GPU; gains stop at 8 rows
+  no_grad_batch_size: 16  # reference-model pass (no gradients) in bigger chunks
+  temperature: 1.0  # same as the T=1 sampled eval
+  top_p: 1.0
+  top_k: 0
+  max_completion_length: 128  # base completions are ~46 tokens
+  beta: 0.04
+  use_vllm: true
+  vllm_gpu_memory_utilization: 0.2
+  vllm_max_model_len: 4096
+  save_steps: 50  # resumable checkpoint.pt (overwritten)
+  snapshot_steps: 50  # kept bf16 merged weights in step-<N>/, scored afterwards by studies/grounding/eval_checkpoints.py
+  eval_steps: 0  # N = also evaluate in the training loop
+  eval_per_dataset: 500  # in-loop eval only: expressions per val split (0 = all)
+  log_rollouts_every: 50

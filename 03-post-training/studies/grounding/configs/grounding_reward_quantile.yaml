@@ -1,0 +1,4 @@
+defaults: _base.yaml
+train:
+  loss_normalization: token  # the base recipe of GRPO Variants
+  reward_quantile_history: 2048  # the reward is the IoU's rank among the last 2,048 sampled IoUs (16 steps)

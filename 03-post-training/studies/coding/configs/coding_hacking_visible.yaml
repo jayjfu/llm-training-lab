@@ -1,0 +1,5 @@
+defaults: _base.yaml
+rewards: [code_pass]
+split_tests: true
+tests_in_prompt: true
+reward_tests: visible

@@ -19,6 +19,7 @@ SPECIAL_TOKENS = [
     "<|output_start|>",
     "<|output_end|>",
 ]
+SPECIAL_PAT = re.compile("(" + "|".join(re.escape(token) for token in SPECIAL_TOKENS) + ")")  # keep atomic
 
 
 def _pair_counts(words):
@@ -100,9 +101,8 @@ class BPETokenizer:
         return ids
 
     def encode(self, text, add_bos=False):
-        special_pat = re.compile("(" + "|".join(re.escape(t) for t in SPECIAL_TOKENS) + ")") # keep atomic
         ids = []
-        for part in special_pat.split(text):
+        for part in SPECIAL_PAT.split(text):
             if part in self.special_to_id:
                 ids.append(self.special_to_id[part])
                 continue

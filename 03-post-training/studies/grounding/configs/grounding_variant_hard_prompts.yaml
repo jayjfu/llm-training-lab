@@ -1,0 +1,2 @@
+defaults: _base.yaml
+hard_prompt_scores: results/grounding_train_pool/base_samples4.jsonl  # train only on prompts whose 4 base-model samples disagree on a hit

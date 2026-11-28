@@ -1,0 +1,2 @@
+defaults: _base.yaml
+rewards: [grounding_giou]  # generalized IoU in [0, 1]: still ranks boxes that miss the target

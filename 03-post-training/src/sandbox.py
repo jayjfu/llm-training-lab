@@ -33,7 +33,6 @@ class RunResult:
 
 @cache
 def network_prefix():
-    # unprivileged user + network namespace: the child sees no network interfaces
     unshare = shutil.which("unshare")
     if unshare and subprocess.run([unshare, "-rn", "true"], capture_output=True).returncode == 0:
         return [unshare, "-rn"]
@@ -72,19 +71,30 @@ def parse_junit(path):
     return [not any(child.tag in ("failure", "error", "skipped") for child in case) for case in root.iter("testcase")]
 
 
-@lru_cache(maxsize=4096)
-def run_tests(code, test_source, timeout=10.0, memory_mb=2048):
-    """Runs a pytest file against `solution.py` and returns one bool per test (empty on timeout or no code)."""
-    if not code.strip():
-        return ()
+def run_pytest(code, test_source, timeout, memory_mb, extra_args=()):
     with tempfile.TemporaryDirectory(prefix="sandbox_") as work_dir:
         work_path = Path(work_dir)
         (work_path / "solution.py").write_text(code)
         (work_path / "test_solution.py").write_text(test_source)
         report_path = work_path / "report.xml"
-        command = [sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml", str(report_path), "test_solution.py"]
+        command = [sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", *extra_args,
+                   "--junitxml", str(report_path), "test_solution.py"]
         result = run_command(command, work_path, timeout, memory_mb)
-        return () if result.timed_out else tuple(parse_junit(report_path))
+        return result, () if result.timed_out else tuple(parse_junit(report_path))
+
+
+@lru_cache(maxsize=4096)
+def run_tests(code, test_source, timeout=10.0, memory_mb=2048):
+    if not code.strip():
+        return ()
+    return run_pytest(code, test_source, timeout, memory_mb)[1]
+
+
+def pytest_output(code, test_source, timeout=10.0, memory_mb=2048):
+    if not code.strip():
+        return "No code block found."
+    result, _ = run_pytest(code, test_source, timeout, memory_mb, ("--tb=short", "--no-header"))
+    return f"Timed out after {timeout:.0f}s." if result.timed_out else result.stdout
 
 
 def run_tests_batch(codes, test_sources, timeout=10.0, memory_mb=2048, max_workers=None):

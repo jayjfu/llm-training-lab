@@ -55,6 +55,7 @@ def main():
     model, _ = load_model(args.ckpt, device, torch.bfloat16 if args.dtype == "bf16" else torch.float32)
     enc = tiktoken.get_encoding("gpt2")
     assert args.prompt_len + args.max_new_tokens <= model.config.sequence_length, "prompt + new tokens exceed context"
+    assert args.max_new_tokens >= 2, "need at least one decode step after the first token"
     prompt_ids = (enc.encode_ordinary(PROMPT_TEXT) * args.prompt_len)[: args.prompt_len]
     prompt = torch.tensor([prompt_ids] * args.batch_size, device=device)
 
@@ -80,6 +81,8 @@ def main():
         rows.append(f"| {mode} | {ttft * 1e3:.1f} | {decode / decode_steps * 1e3:.2f} | "
                     f"{args.batch_size * decode_steps / decode:,.0f} | {peak_mb} | {match:.1%} |")
         print(rows[-1])
+    if not rows:
+        raise SystemExit("no mode ran")
     print("sample:", repr(enc.decode(tokens[0, :48].tolist())))
 
     device_name = torch.cuda.get_device_name() if device.type == "cuda" else "CPU"

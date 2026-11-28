@@ -1,0 +1,5 @@
+defaults: ../../../configs/sft/_base.yaml
+model: ckpts/sft_full_lr2e5/final
+task: code
+dataset: KodCode/KodCode-Light-RL-10K
+eval_size: 500

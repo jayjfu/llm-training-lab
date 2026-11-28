@@ -17,6 +17,7 @@ def encode_pair(tokenizer, example):
     encoded = {"prompt_ids": tokenizer(prompt_text, add_special_tokens=False).input_ids}
     for key in ("chosen", "rejected"):
         full_text = tokenizer.apply_chat_template(example["prompt"] + example[key], tokenize=False)
+        assert full_text.startswith(prompt_text), "chat template must render the prompt as a prefix of the full conversation"
         encoded[f"{key}_ids"] = tokenizer(full_text[len(prompt_text):], add_special_tokens=False).input_ids
     return encoded
 

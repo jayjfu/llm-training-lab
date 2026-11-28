@@ -1,0 +1,6 @@
+defaults: ../../../configs/rl/grpo_code.yaml
+eval_size: 500
+train:
+  max_steps: 1000
+  prompts_per_step: 1
+  num_generations: 8

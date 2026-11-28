@@ -46,7 +46,7 @@ def evaluate_hellaswag(model, tokenizer, examples, device, autocast=nullcontext)
         mask = torch.zeros((len(rows), width))
         for index, (row, ending) in enumerate(zip(rows, endings)):
             tokens[index, : len(row)] = torch.tensor(row)
-            mask[index, len(row) - len(ending) : len(row)] = 1
+            mask[index, max(len(row) - len(ending), 0) : len(row)] = 1  # ending may exceed the context window
         tokens, mask = tokens.to(device), mask.to(device)
         with autocast():
             logits, _ = model(tokens)
@@ -55,6 +55,8 @@ def evaluate_hellaswag(model, tokenizer, examples, device, autocast=nullcontext)
         ).view(len(rows), -1)
         ending_mask = mask[:, 1:]
         total_loss = (per_token * ending_mask).sum(dim=1)
+        # llm.c convention (raw ctx, acc_norm = mean loss per ending token): HF GPT-2 124M scores acc 28.6%, acc_norm 29.55%.
+        # lm-eval-harness differs (activity-label prompt, text cleanup, per-character norm): 28.9% / 31.1%.
         mean_loss = total_loss / ending_mask.sum(dim=1)
         correct += int(total_loss.argmin().item() == example["label"])
         correct_norm += int(mean_loss.argmin().item() == example["label"])

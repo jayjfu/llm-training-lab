@@ -1,0 +1,2 @@
+defaults: coding_hacking_visible.yaml
+rewards: [code_pass, code_hardcode_penalty]

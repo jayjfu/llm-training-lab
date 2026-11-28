@@ -72,6 +72,7 @@ def save_checkpoint(path, model, optimizers, step, train_reader, config, tokeniz
             "itr": step,
             "train_step": train_reader.step,
             "rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,  # dropout on GPU
         },
         path,
     )
@@ -83,6 +84,8 @@ def load_checkpoint(path, model, optimizers, train_reader, device):
     for opt, state in zip(optimizers, ckpt["optimizers"]):
         opt.load_state_dict(state)
     torch.set_rng_state(ckpt["rng"].cpu())
+    if ckpt.get("cuda_rng") is not None and torch.cuda.is_available():  # older checkpoints have no cuda_rng
+        torch.cuda.set_rng_state_all([state.cpu() for state in ckpt["cuda_rng"]])
     train_reader.set_step(ckpt["train_step"])
     return int(ckpt["itr"])
 
@@ -221,11 +224,13 @@ def main():
             for group in opt.param_groups:
                 group["lr"] = group["base_lr"] * lr_factor
 
+        train_loss = 0.0
         for _ in range(args.acc_steps):
             x, y = train_reader.sample_batch()
             with autocast():
                 _, loss = model(x.to(device), y.to(device), z_loss_weight=args.z_loss)
             (loss / args.acc_steps).backward()
+            train_loss += loss.detach() / args.acc_steps  # mean over micro-batches, synced only when logged
         grad_norm = torch.nn.utils.clip_grad_norm_(
             model.parameters(), args.grad_clip if args.grad_clip > 0 else float("inf")
         ).item()
@@ -235,7 +240,7 @@ def main():
 
         done = step + 1
         if done % args.log_interval == 0:
-            train_loss = loss.item()
+            train_loss = train_loss.item()
             tok_per_sec = (done - start_step) * tokens_per_step / (time.time() - t0)
             progress.set_postfix(loss=f"{train_loss:.4f}", lr=f"{lr_factor:.3f}x", gn=f"{grad_norm:.2f}", tok_s=f"{tok_per_sec:,.0f}")
             log_file.write(json.dumps({"step": done, "loss": train_loss, "lr_factor": lr_factor, "grad_norm": grad_norm}) + "\n")

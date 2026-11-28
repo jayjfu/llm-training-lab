@@ -1,0 +1,4 @@
+defaults: _base.yaml
+train:
+  num_iterations: 2  # clipping only acts on the second, off-policy update
+  epsilon_high: 0.28  # DAPO clip-higher: upper clip 1.28 instead of 1.2, lower stays 0.8

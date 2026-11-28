@@ -75,8 +75,10 @@ def split_params(model):
 def build_optimizers(model, optimizer, lr, muon_lr, weight_decay):
     matrix, other = split_params(model)
     if optimizer == "muon":
+        # decoupled decay shrinks weights by lr * weight_decay per step; rescale so Muon matrices decay exactly as
+        # much as AdamW's would at --lr (both lrs follow the same schedule), otherwise muon_lr >> lr decays far harder
         optimizers = [
-            Muon(matrix, lr=muon_lr),
+            Muon(matrix, lr=muon_lr, weight_decay=weight_decay * lr / muon_lr),
             torch.optim.AdamW(other, lr=lr, betas=(0.9, 0.95), weight_decay=0.0),
         ]
     else:
