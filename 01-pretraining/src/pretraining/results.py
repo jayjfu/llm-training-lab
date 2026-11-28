@@ -49,6 +49,8 @@ def ablation_table(runs, baseline):
             groups.setdefault(match["variant"], []).append((float(match["lr"]), match["seed"], run))
     if baseline not in groups:
         raise SystemExit(f"baseline {baseline!r} not found, have: {sorted(groups)}")
+    if all(entry[1] is not None for entry in groups[baseline]):
+        raise SystemExit(f"baseline {baseline!r} has only seeded runs, run the LR sweep (no _seed suffix) first")
 
     def best(entries):
         unseeded = [entry for entry in entries if entry[1] is None]

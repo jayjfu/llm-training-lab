@@ -50,9 +50,9 @@ class GSM8KTask(Task):
         }
 
     def evaluate(self, conversation, response):
-        numbers = re.findall(r"-?[0-9.,]+", response)
+        numbers = re.findall(r"-?\d[\d,]*(?:\.\d+)?", response)  # "42." -> "42"; skips bare "." and ","
         if numbers:
-            pred = numbers[-1].replace(",", "").strip()
+            pred = numbers[-1].replace(",", "")
             return pred == conversation["answer"]
         return False
 
@@ -107,24 +107,22 @@ class VLLMEngine:
         self.llm = LLM(model=model_name, dtype="bfloat16")
         self.tokenizer = self.llm.get_tokenizer()
 
-    def generate(self, prompt, temperature, max_new_tokens):
+    def generate(self, prompts, temperature, max_new_tokens):
         sampling_params = SamplingParams(max_tokens=max_new_tokens, temperature=temperature)
-        outputs = self.llm.generate([prompt], sampling_params)
-        return outputs[0].outputs[0].text
+        outputs = self.llm.generate(prompts, sampling_params)  # one call: vLLM batches all prompts
+        return [output.outputs[0].text for output in outputs]
 
 
 def run_eval(task, engine, max_new_tokens, temperature, max_problems):
     n_problems = len(task) if max_problems is None else min(len(task), max_problems)
     correct = 0
 
-    for index in range(n_problems):
-        conversation = task[index]
-        user_msg = conversation["messages"][0]["content"]
-        prompt = f"User: {user_msg}\nAssistant:"
+    conversations = [task[index] for index in range(n_problems)]
+    prompts = [f"User: {conversation['messages'][0]['content']}\nAssistant:" for conversation in conversations]
+    gen_tokens = 8 if task.eval_type == "categorical" else max_new_tokens # short completion for categorical tasks
+    responses = engine.generate(prompts, max_new_tokens=gen_tokens, temperature=temperature)
 
-        gen_tokens = 8 if task.eval_type == "categorical" else max_new_tokens # short completion for categorical tasks
-        response = engine.generate(prompt, max_new_tokens=gen_tokens, temperature=temperature)
-
+    for index, (conversation, response) in enumerate(zip(conversations, responses)):
         is_correct = task.evaluate(conversation, response)
         correct += int(is_correct)
 

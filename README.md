@@ -42,27 +42,41 @@ TODO:
 - Annealing, long-context, domain/reasoning warmup
 
 ## Post-training
-WIP: We turn Qwen3.5-0.8B-Base into an instruct model. Details are in [03-post-training](03-post-training/README.md), and all runs are in [RESULTS.md](03-post-training/RESULTS.md).
+WIP: We turn Qwen3.5-0.8B-Base into an instruct model. Details are in [03-post-training](03-post-training/README.md).
 
 - SFT: We fine-tune on smol-smoltalk with full fine-tuning and LoRA.
 - Preference: We train DPO on MATH pairs sampled from the SFT model.
 - RL: We train GRPO on MATH, and on KodCode with rewards from running tests in a sandbox.
-- Distillation: TODO.
+- Distillation: We distill larger and GRPO-trained teachers into the student, off-policy and then on-policy, in the grounding study.
 
 **Results:** The table shows the best run per stage.
 
 <!-- results:start -->
 | Stage | Model | IFEval | MuSR | MATH Lvl-5 | BBH | MMLU-Pro | GPQA | Avg |
 |---|---|---|---|---|---|---|---|---|
-| **Base** | Qwen/Qwen3.5-0.8B-Base | 25.88 | 38.10 | 7.33 | 40.72 | 24.84 | 29.19 | 27.68 |
-| **Instruct** | Qwen/Qwen3.5-0.8B | 53.97 (+28.09) | 42.72 (+4.62) | 12.99 (+5.66) | 33.76 (-6.96) | 16.27 (-8.57) | 26.01 (-3.18) | 30.95 (+3.28) |
+| **Base** | Qwen/Qwen3.5-0.8B-Base | 32.54 | 38.10 | 7.33 | 40.72 | 24.85 | 29.19 | 28.79 |
+| **SFT** | sft_full_lr2e5 | 54.29 (+21.74) | 40.87 (+2.78) | 5.06 (-2.27) | 38.67 (-2.05) | 21.58 (-3.27) | 25.08 (-4.11) | 30.93 (+2.14) |
+| **Instruct** | Qwen/Qwen3.5-0.8B | 57.87 (+25.33) | 42.59 (+4.50) | 12.99 (+5.66) | 33.80 (-6.93) | 16.27 (-8.58) | 26.01 (-3.19) | 31.59 (+2.80) |
 <!-- results:end -->
 
 Coding benchmarks, pass@1 (greedy):
 
 <!-- coding:start -->
-TODO: run `bash scripts/eval_leaderboard.sh` to fill this table.
+| Stage | Model | HumanEval | HumanEval+ | MBPP | MBPP+ | Avg |
+|---|---|---|---|---|---|---|
+| **Base** | Qwen/Qwen3.5-0.8B-Base | 15.24 | 12.80 | 28.31 | 23.54 | 19.98 |
+| **Instruct** | Qwen/Qwen3.5-0.8B | 34.15 (+18.90) | 30.49 (+17.68) | 27.51 (-0.79) | 22.22 (-1.32) | 28.59 (+8.62) |
 <!-- coding:end -->
+
+**Visual grounding study:** We post-train Qwen3.5-0.8B to box the object a phrase refers to (RefCOCO, RefCOCO+, RefCOCOg) with GRPO, its variants, and distillation. Details are in [studies/grounding](03-post-training/studies/grounding/README.md).
+
+![Test Acc@0.5 of the grounding study](03-post-training/studies/grounding/figures/summary_test.png)
+
+- GRPO with an IoU reward lifts test Acc@0.5 from 77.31 to 82.59.
+- SFT before GRPO gives the best model (84.09), level with zero-shot Qwen3.5-2B.
+- Distillation from a GRPO-trained 2B teacher reaches 83.91 without gold boxes.
+
+A second study covers [coding with RL](03-post-training/studies/coding/README.md).
 
 ## Evaluation
 Run a full local evaluation suite with Inspect AI and vLLM, or a quick GSM8K / MMLU check:

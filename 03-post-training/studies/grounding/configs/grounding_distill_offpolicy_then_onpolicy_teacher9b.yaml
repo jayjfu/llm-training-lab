@@ -1,0 +1,25 @@
+model: ckpts/grounding_distill_offpolicy_teacher9b/final  # on-policy distillation on top of the off-policy model
+teacher: Qwen/Qwen3.5-9B
+teacher_max_num_seqs: 128  # the teacher leaves little memory for vLLM's cache
+task: grounding
+datasets: [refcoco, refcoco_plus, refcocog]
+prompts_per_dataset: 6000  # the RL pool: 18,000 prompts, 9,600 of them are used
+data_seed: 0
+lora:  # as in GRPO: all linear layers
+  r: 64
+  alpha: 128
+train:
+  seed: 42
+  max_steps: 300
+  round_steps: 50  # one round: the student samples, the teacher scores, the student trains 50 steps
+  prompts_per_step: 32  # one sampled answer per prompt
+  micro_batch_size: 4
+  learning_rate: 5.0e-5
+  lr_schedule: wsd
+  wsd_decay_fraction: 0.2
+  warmup_steps: 0.05
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  temperature: 1.0
+  max_completion_length: 128
+  teacher_top_logprobs: 20  # the teacher's top tokens per answer position; all other tokens share one bucket in the KL

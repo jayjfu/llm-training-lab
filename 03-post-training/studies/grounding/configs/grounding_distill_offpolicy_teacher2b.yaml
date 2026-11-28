@@ -1,0 +1,24 @@
+model: Qwen/Qwen3.5-0.8B  # off-policy distillation: the student starts from the base model and trains on the teacher's answers
+teacher: Qwen/Qwen3.5-2B
+teacher_max_num_seqs: 128  # the teacher leaves little memory for vLLM's cache
+task: grounding
+datasets: [refcoco, refcoco_plus, refcocog]
+prompts_per_dataset: 6000  # 18,000 prompts, the same draw as grounding_sft_prompts18000
+data_seed: 1
+lora:  # as in GRPO: all linear layers
+  r: 64
+  alpha: 128
+train:
+  seed: 42
+  answer_source: teacher  # the teacher's greedy answer per prompt, forward KL to its token probabilities
+  max_steps: 1125  # as grounding_sft_prompts18000: one pass over the 18,000 prompts
+  round_steps: 225  # one round: the teacher answers 3,600 prompts, the student trains 225 steps; a snapshot per round
+  prompts_per_step: 16
+  micro_batch_size: 4
+  learning_rate: 1.0e-4
+  lr_schedule: cosine
+  warmup_steps: 0.05
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  max_completion_length: 128
+  teacher_top_logprobs: 20  # the teacher's top tokens per answer position; all other tokens share one bucket in the KL

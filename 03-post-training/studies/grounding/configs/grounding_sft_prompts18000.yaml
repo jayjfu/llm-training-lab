@@ -1,0 +1,23 @@
+model: Qwen/Qwen3.5-0.8B  # LoRA SFT on gold boxes: the start model for grounding_sft_then_grpo
+task: grounding
+datasets: [refcoco, refcoco_plus, refcocog]
+prompts_per_dataset: 6000  # 18,000 prompts, the size of the RL pool
+data_seed: 1  # a different draw from the RL pool (data_seed 0)
+lora:  # as in GRPO: all linear layers
+  r: 64
+  alpha: 128
+train:
+  seed: 42
+  epochs: 1
+  max_steps: 0
+  learning_rate: 1.0e-4
+  weight_decay: 0.0
+  warmup_steps: 0.05
+  max_grad_norm: 1.0
+  batch_size: 16  # 1,125 steps
+  micro_batch_size: 4  # 16 per pass runs out of memory on a 32 GB GPU
+  num_workers: 8
+  eval_per_dataset: 500  # val loss on 1,500 dev expressions
+  eval_steps: 225
+  save_steps: 225
+  snapshot_steps: 225  # step-<N>/ weights, scored afterwards by studies/grounding/eval_checkpoints.py

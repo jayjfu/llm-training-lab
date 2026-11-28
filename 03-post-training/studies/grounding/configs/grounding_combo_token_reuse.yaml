@@ -1,0 +1,4 @@
+defaults: _base.yaml
+train:
+  loss_normalization: token  # average the loss over all completion tokens of the batch
+  num_iterations: 2  # two updates per rollout batch

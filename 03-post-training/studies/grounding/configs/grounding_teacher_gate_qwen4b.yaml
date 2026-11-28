@@ -1,0 +1,15 @@
+defaults: _base.yaml
+model: Qwen/Qwen3.5-4B  # feasibility smoke test: the GRPO base recipe on a teacher model, 5 steps
+train:
+  loss_normalization: token  # the base recipe of GRPO Variants
+  train_dtype: bfloat16  # float32 weights (17 GB) do not fit next to the vLLM copy
+  reference: adapter_off  # KL reference from the policy's base weights, no second model
+  vllm_gpu_memory_utilization: 0.4  # 8.5 GB of weights plus cache for 64 sequences
+  vllm_max_num_seqs: 64  # half a rollout batch at a time; the cache for all 128 leaves too little for training
+  no_grad_batch_size: 4
+  micro_batch_size: 1
+  max_steps: 5
+  save_steps: 0
+  snapshot_steps: 0
+  log_rollouts_every: 0
+  log_memory: true

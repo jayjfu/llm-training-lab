@@ -20,10 +20,12 @@ CODING_COLUMNS = [
     ("mbpp_plus", "MBPP", ["pass@1_base,none"]),
     ("mbpp_plus", "MBPP+", ["pass@1,none"]),
 ]
-TABLES = {"results": LEADERBOARD_COLUMNS, "coding": CODING_COLUMNS}
+TABLES = {"results": LEADERBOARD_COLUMNS, "coding": CODING_COLUMNS}  # studies keep their own results in their READMEs
+ALL_RUNS_README = ROOT / "03-post-training/README.md"  # every run
+BEST_RUNS_README = ROOT / "README.md"  # best run per stage
 STAGES = ["base", "sft", "preference", "rl", "distillation", "instruct"]
 STAGE_LABELS = {"sft": "SFT", "rl": "RL"}
-MODEL_NAMES = {"base": "Qwen/Qwen3.5-0.8B-Base", "instruct": "Qwen/Qwen3.5-0.8B"}
+MODEL_NAMES = {"base": "Qwen/Qwen3.5-0.8B-Base", "instruct": "Qwen/Qwen3.5-0.8B", "instruct_2b": "Qwen/Qwen3.5-2B"}
 
 
 def metric_value(results, task, metric):
@@ -44,7 +46,7 @@ def task_score(run_dir, task, metrics):
 
 def run_stage(run, ckpts_dir):
     if run in MODEL_NAMES:
-        return run
+        return run.split("_")[0]  # instruct_2b -> instruct
     run_config = ckpts_dir / run / "run.yaml"
     return yaml.safe_load(run_config.read_text()).get("stage", "other") if run_config.exists() else "other"
 
@@ -89,8 +91,12 @@ def best_per_stage(rows):
 
 def replace_block(path, table, marker):
     text = path.read_text()
-    pattern = rf"(<!-- {marker}:start -->\n).*?(<!-- {marker}:end -->)"
-    path.write_text(re.sub(pattern, lambda match: match.group(1) + table + "\n" + match.group(2), text, flags=re.S))
+    pattern = re.compile(rf"(<!-- {marker}:start -->\n).*?(<!-- {marker}:end -->)", re.S)
+    if pattern.search(text):
+        text = pattern.sub(lambda match: match.group(1) + table + "\n" + match.group(2), text)
+    else:  # same as the other results writers: append a new marked block instead of silently dropping the table
+        text = text.rstrip() + f"\n\n<!-- {marker}:start -->\n{table}\n<!-- {marker}:end -->\n"
+    path.write_text(text)
 
 
 def main():
@@ -101,9 +107,8 @@ def main():
 
     for marker, columns in TABLES.items():
         rows = collect(Path(args.results_dir), Path(args.ckpts_dir), columns)
-        replace_block(ROOT / "03-post-training/RESULTS.md", render(rows, columns), marker)
-        replace_block(ROOT / "03-post-training/README.md", render(best_per_stage(rows), columns), marker)
-        replace_block(ROOT / "README.md", render(best_per_stage(rows), columns), marker)
+        replace_block(ALL_RUNS_README, render(rows, columns), marker)
+        replace_block(BEST_RUNS_README, render(best_per_stage(rows), columns), marker)
         print(render(rows, columns))
 
 

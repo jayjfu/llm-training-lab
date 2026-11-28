@@ -1,0 +1,4 @@
+defaults: _base.yaml
+model: ckpts/grounding_sft_prompts18000/final  # start and KL reference: the LoRA SFT model (its best checkpoint on the dev subset)
+train:
+  loss_normalization: token  # the base recipe of GRPO Variants

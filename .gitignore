@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# environments and secrets
+.venv/
+venv/
+.env
+.env.*
+
+# ---------------------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# Experiment artifacts (large or regenerable; summaries live in tracked README.md / RESULTS.md)
+# ---------------------------------------------------------------------------
+# model weights and training checkpoints (01: ~14 GB, 03: ~33 GB)
+ckpts/
+*.pt
+*.safetensors
+*.bin
+*.gguf
+
+# downloaded / tokenized datasets
+/01-pretraining/data/
+/03-post-training/data/
+*.parquet
+*.arrow
+*.npy
+
+# raw run outputs: per-run metrics, eval generations, logs (RESULTS.md is rebuilt from these)
+/01-pretraining/output/
+/03-post-training/results/
+/04-evaluation/logs/
+*.log
+
+# experiment trackers and profilers
+wandb/
+runs/
+mlruns/
+*.nsys-rep
+*.pt.trace.json

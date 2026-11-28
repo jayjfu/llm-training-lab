@@ -23,7 +23,8 @@ def write_shards(docs, out_dir, val_frac=0.05):
     out_dir.mkdir(parents=True, exist_ok=True)
     n_val = int(len(docs) * val_frac)
     paths = {}
-    for name, rows in {"train": docs[:-n_val], "val": docs[-n_val:]}.items():
+    split = len(docs) - n_val  # docs[:-0] would be empty when n_val == 0
+    for name, rows in {"train": docs[:split], "val": docs[split:]}.items():
         path = out_dir / f"{name}_000.jsonl"
         with path.open("w", encoding="utf-8") as file:
             for text in rows:

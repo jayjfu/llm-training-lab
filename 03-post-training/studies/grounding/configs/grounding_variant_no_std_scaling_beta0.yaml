@@ -1,0 +1,4 @@
+defaults: _base.yaml
+train:
+  scale_rewards: false  # Dr. GRPO: advantage = reward - group mean, not divided by the group std
+  beta: 0.0  # no KL penalty: the smaller advantages were outweighed by it at 0.04 (KL is still logged)

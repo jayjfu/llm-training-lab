@@ -1,0 +1,5 @@
+defaults: _base.yaml
+hard_prompt_scores: results/grounding_train_pool/base_samples4.jsonl  # prompts whose 4 base-model samples disagree on a hit
+hard_prompt_fraction: 0.5  # half of each dataset's prompts from the hard pool, half drawn uniformly from all train prompts
+train:
+  loss_normalization: token  # average the loss over all completion tokens of the batch

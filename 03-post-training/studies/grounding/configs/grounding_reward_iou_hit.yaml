@@ -1,0 +1,2 @@
+defaults: _base.yaml
+rewards: [grounding_iou, grounding_binary]  # summed: IoU, plus 1 if IoU >= 0.5

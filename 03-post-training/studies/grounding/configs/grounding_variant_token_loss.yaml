@@ -1,0 +1,3 @@
+defaults: _base.yaml
+train:
+  loss_normalization: token  # average the loss over all completion tokens of the batch, not per sequence first
