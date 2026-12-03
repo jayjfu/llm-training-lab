@@ -22,7 +22,7 @@ This part turns Qwen3.5-0.8B-Base into an instruct model with SFT, DPO, GRPO and
 ├── scripts/
 │   ├── eval_leaderboard.sh          # evaluate all runs
 │   └── collect_results.py           # fill the results tables
-└── studies/                         # focused studies: coding, grounding (each README holds its own results)
+└── studies/<study>/                 # focused studies: README.md (report), configs/, figures/, src/ (experiment code and run_*.sh)
 ```
 
 ## SFT
@@ -68,7 +68,7 @@ With vLLM, `vllm_logprob_gap` in `metrics.jsonl` should stay small. Growth means
 
 Teacher and student take turns on the GPU in rounds, so they need not fit together. It is used in the [grounding study](studies/grounding/README.md) so far.
 ```bash
-bash studies/grounding/run_distill.sh grounding_distill_offpolicy_teacher4b grounding_distill_offpolicy_then_onpolicy_teacher4b
+bash studies/grounding/src/run_distill.sh grounding_distill_offpolicy_teacher4b grounding_distill_offpolicy_then_onpolicy_teacher4b
 ```
 
 ## Evaluation

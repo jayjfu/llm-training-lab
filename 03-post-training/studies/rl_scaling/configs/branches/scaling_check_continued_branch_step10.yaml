@@ -1,0 +1,9 @@
+defaults: ../scaling_check_continued.yaml  # infrastructure check: a 5-step linear decay that leaves the trunk at step 10
+train:
+  branch_from: scaling_check_continued
+  branch_step: 10
+  max_steps: 5
+  lr_schedule: linear_decay
+  warmup_steps: 0
+  trunk_checkpoint_steps: []
+  keep_checkpoint: false

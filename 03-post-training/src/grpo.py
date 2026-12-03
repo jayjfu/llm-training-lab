@@ -19,7 +19,7 @@ from tqdm import tqdm
 from transformers import AutoProcessor, AutoTokenizer, get_cosine_schedule_with_warmup
 
 from common import (CKPTS_DIR, completion_logprobs, is_peft, load_checkpoint, load_model, make_run_dir, parse_args, plain_weights,
-                    save_checkpoint, save_final, save_snapshot, truncate_log)
+                    last_logged_step, load_branch_start, save_checkpoint, save_final, save_snapshot, truncate_log)
 from data import task_dataset
 from grounding_data import COCO_DIR, completion_iou, revision_messages, user_message, val_subset
 from rewards import code_audit, grounding_audit, grounding_ious, reward_funcs, test_results
@@ -381,25 +381,34 @@ def log_memory(train_args, label):
         torch.cuda.reset_peak_memory_stats()
 
 
-def make_scheduler(optimizer, train_args, warmup_steps, total_steps):
+def make_scheduler(optimizer, train_args, warmup_steps, total_steps, start_step=0):
     """cosine: linear warmup, then cosine decay to 0. wsd (warmup-stable-decay): linear warmup, constant learning rate,
-    then linear decay to 0 over the last wsd_decay_fraction of the steps."""
+    then linear decay to 0 over the last wsd_decay_fraction of the steps.
+    constant: linear warmup, then the peak for as long as the run goes; it does not depend on total_steps, so a run can be extended.
+    linear_decay: from the peak at start_step linearly to 0 at total_steps (a branch that leaves a constant-rate run).
+    sqrt_decay: the same span with factor 1 - sqrt(progress), which drops fast at first and then slowly."""
     schedule = train_args.get("lr_schedule", "cosine")
     if schedule == "cosine":
         return get_cosine_schedule_with_warmup(optimizer, warmup_steps, total_steps)
-    if schedule != "wsd":
+    if schedule == "constant":
+        factor = lambda step: min(1.0, step / max(1, warmup_steps))
+    elif schedule == "linear_decay":
+        factor = lambda step: max(0.0, (total_steps - step) / max(1, total_steps - start_step))
+    elif schedule == "sqrt_decay":
+        factor = lambda step: max(0.0, 1.0 - (min(1.0, (step - start_step) / max(1, total_steps - start_step))) ** 0.5)
+    elif schedule == "wsd":
+        decay_steps = max(1, int(train_args.get("wsd_decay_fraction", 0.2) * total_steps))
+        decay_start = total_steps - decay_steps
+
+        def factor(step):
+            if step < warmup_steps:
+                return step / max(1, warmup_steps)
+            if step < decay_start:
+                return 1.0
+            return max(0.0, (total_steps - step) / decay_steps)
+    else:
         raise SystemExit(f"unknown lr_schedule {schedule!r}")
-    decay_steps = max(1, int(train_args.get("wsd_decay_fraction", 0.2) * total_steps))
-    decay_start = total_steps - decay_steps
-
-    def factor(step):
-        if step < warmup_steps:
-            return step / max(1, warmup_steps)
-        if step < decay_start:
-            return 1.0
-        return max(0.0, (total_steps - step) / decay_steps)
-
-    return LambdaLR(optimizer, factor)
+    return LambdaLR(optimizer, lambda local_step: factor(local_step + start_step))  # the scheduler counts from 0 in every run
 
 
 def train(config, resume=False):
@@ -460,19 +469,29 @@ def train(config, resume=False):
     warmup_steps = train_args["warmup_steps"]
     if warmup_steps < 1:
         warmup_steps = int(warmup_steps * total_steps)
-    scheduler = make_scheduler(optimizer, train_args, warmup_steps, total_steps)
+    # branch_from: start from another run's kept checkpoint (weights, optimizer, data position) and train max_steps more steps
+    # on that run's prompt stream; with lr_schedule linear_decay this is the short decay that leaves a constant-rate trunk
+    branch_from, branch_step = train_args.get("branch_from"), 0
+    if branch_from:
+        branch_step = load_branch_start(CKPTS_DIR / branch_from / "trunk_checkpoints" / f"step-{train_args['branch_step']}.pt", model, optimizer)
+        total_steps = branch_step + train_args["max_steps"]
+        print(f"branch of {branch_from} at step {branch_step}, {train_args['max_steps']} steps")
+    scheduler = make_scheduler(optimizer, train_args, warmup_steps, total_steps, branch_step)
 
     save_steps = train_args.get("save_steps", 0)
     snapshot_steps = train_args.get("snapshot_steps", 0)
-    step = 0
-    if resume and (run_dir / "checkpoint.pt").exists():
+    trunk_checkpoint_steps = set(train_args.get("trunk_checkpoint_steps", []))  # kept full states that branch runs start from
+    keep_checkpoint = train_args.get("keep_checkpoint", False)  # keep checkpoint.pt at the end, so a larger max_steps continues the run
+    step = branch_step
+    resumed = resume and (run_dir / "checkpoint.pt").exists()
+    if resumed:
         step = load_checkpoint(run_dir, model, optimizer, scheduler)
-        if llm is not None:
-            sync_vllm(llm, model)
         for name in ("metrics.jsonl", "rollouts.jsonl", "eval.jsonl"):
             truncate_log(run_dir / name, step)
         print(f"resumed {config['run_name']} from step {step}")
-    log_mode = "a" if step > 0 else "w"
+    if step > 0 and llm is not None:
+        sync_vllm(llm, model)
+    log_mode = "a" if resumed else "w"
     eval_file = open(run_dir / "eval.jsonl", log_mode) if eval_samples else None
     if eval_file is not None and step == 0:
         eval_file.write(json.dumps({"step": 0, **grounding_eval(llm, processor, eval_samples, train_args, enable_thinking)}) + "\n")
@@ -652,8 +671,13 @@ def train(config, resume=False):
                 if eval_file is not None and (step % eval_steps == 0 or step == total_steps):
                     eval_file.write(json.dumps({"step": step, **grounding_eval(llm, processor, eval_samples, train_args, enable_thinking)}) + "\n")
                     eval_file.flush()
-                if snapshot_steps and step % snapshot_steps == 0 and step < total_steps:
+                # an extendable run also snapshots its last step: "final" is overwritten when the run is continued
+                # snapshot_steps: every N steps, or a list of steps (denser early, for long runs)
+                snapshot_now = step in snapshot_steps if isinstance(snapshot_steps, list) else (snapshot_steps and step % snapshot_steps == 0)
+                if snapshot_now and (step < total_steps or keep_checkpoint):
                     save_snapshot(model, processor, run_dir / f"step-{step}")
+                if step in trunk_checkpoint_steps:
+                    save_checkpoint(run_dir, model, optimizer, scheduler, step, name=f"trunk_checkpoints/step-{step}.pt")
                 if save_steps and step % save_steps == 0 and step < total_steps:
                     metrics_file.flush()
                     rollouts_file.flush()
@@ -661,14 +685,18 @@ def train(config, resume=False):
 
     if eval_file is not None:
         eval_file.close()
+    if keep_checkpoint:  # before save_final, which merges the LoRA weights into the model
+        save_checkpoint(run_dir, model, optimizer, scheduler, step)
     save_final(model, processor, run_dir)
-    (run_dir / "checkpoint.pt").unlink(missing_ok=True)
+    if not keep_checkpoint:
+        (run_dir / "checkpoint.pt").unlink(missing_ok=True)
 
 
 def run_each(config_paths, resume):
     failed = []
     for config_path in config_paths:
-        command = [sys.executable, __file__, "--configs", config_path] + (["--resume"] if resume else [])
+        command = [sys.executable, __file__, "--configs", config_path] + (["--resume"] if resume else []) \
+            + (["--max_steps", str(args.max_steps)] if args.max_steps is not None else [])
         if subprocess.run(command).returncode != 0:
             failed.append(config_path)
     if failed:
@@ -681,7 +709,11 @@ if __name__ == "__main__":
         run_each(args.config_paths, args.resume)
     else:
         config = args.configs[0]
-        if args.resume and (CKPTS_DIR / config["run_name"] / "final").exists():
+        run_dir = CKPTS_DIR / config["run_name"]
+        # an extendable run (keep_checkpoint) is only finished when it has reached the max_steps of its current config
+        extendable = config["train"].get("keep_checkpoint") and (run_dir / "checkpoint.pt").exists() \
+            and last_logged_step(run_dir) < config["train"]["max_steps"]
+        if args.resume and (run_dir / "final").exists() and not extendable:
             print(f"skip {config['run_name']}: finished")
         else:
             train(config, args.resume)

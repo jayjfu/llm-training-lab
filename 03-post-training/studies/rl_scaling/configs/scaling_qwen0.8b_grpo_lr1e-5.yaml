@@ -1,0 +1,2 @@
+defaults: _base.yaml  # the base trunk: Qwen3.5-0.8B, GRPO + token-level loss, constant lr 1e-5
+model: Qwen/Qwen3.5-0.8B

@@ -1,6 +1,6 @@
 """Distillation for RefCOCO grounding, in rounds, for a teacher that does not fit on the GPU next to training.
 
-One round covers round_steps training steps and runs as separate processes (see studies/grounding/run_distill.sh).
+One round covers round_steps training steps and runs as separate processes (see studies/grounding/src/run_distill.sh).
 
 On-policy (train.answer_source: student, the default):
   sample: the current student samples one answer per prompt of the round (vLLM, temperature 1)
@@ -19,7 +19,7 @@ import os
 import time
 from pathlib import Path
 
-os.environ.setdefault("VLLM_CACHE_ROOT", str(Path.home() / ".cache/vllm_multimodal"))  # see studies/grounding/grounding_eval.py
+os.environ.setdefault("VLLM_CACHE_ROOT", str(Path.home() / ".cache/vllm_multimodal"))  # see studies/grounding/src/grounding_eval.py
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 os.environ.setdefault("MKL_THREADING_LAYER", "GNU")
 

@@ -1,0 +1,1 @@
+defaults: scaling_check_unbroken.yaml  # infrastructure check: 10 steps (--max_steps 10), then continued to 20

@@ -1,0 +1,5 @@
+defaults: _base.yaml  # KL control: the base trunk without the KL penalty to the start model (the KL is still logged)
+model: Qwen/Qwen3.5-0.8B
+train:
+  beta: 0.0
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

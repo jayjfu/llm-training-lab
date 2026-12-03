@@ -1,0 +1,7 @@
+defaults: _base.yaml  # adapter capacity: LoRA rank 256 instead of 64, same alpha / rank ratio
+model: Qwen/Qwen3.5-0.8B
+lora:
+  r: 256
+  alpha: 512
+train:
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

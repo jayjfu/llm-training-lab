@@ -1,0 +1,12 @@
+defaults: ../../grounding/configs/_base.yaml
+prompts_per_dataset: 52000  # 156,000 prompts: 9,750 steps of 16 without repeating a prompt; fixed, so the prompt order never changes
+train:
+  loss_normalization: token  # the base recipe of the grounding study
+  lr_schedule: constant  # the trunk: warmup, then the peak learning rate for as long as the run goes
+  warmup_steps: 15  # a step count, not a fraction: it must not change when the run is extended
+  max_steps: 2400  # extend later with --max_steps
+  # trunk snapshots that are scored on the dev subset: dense early, sparser later
+  snapshot_steps: [50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 3000, 3600, 4200, 4800, 6000, 7200, 8400, 9600]
+  # kept full states; a branch (short decay) starts from each. 240 + a 60-step decay is the 300-step budget of the grounding study
+  trunk_checkpoint_steps: [240, 300, 600, 1200, 2400, 4800, 9600]
+  keep_checkpoint: true  # checkpoint.pt stays at the end, so the run can be continued

@@ -1,0 +1,5 @@
+defaults: _base.yaml  # KL-reference reset (ProRL): a fresh run from the base trunk at step 2,400; total budget is its step + 2,400
+model: ckpts/scaling_qwen0.8b_grpo_lr1e-5/step-2400  # start and KL reference: the merged base trunk at step 2,400
+train:
+  seed: 1  # another prompt order than the base trunk, so the first 2,400 steps are not replayed
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

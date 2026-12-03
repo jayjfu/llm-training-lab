@@ -1,0 +1,5 @@
+defaults: _base.yaml  # exploration: rollouts sampled at temperature 1.2; the loss still uses the temperature-1 log-probs
+model: Qwen/Qwen3.5-0.8B
+train:
+  temperature: 1.2  # the T=1 sampled eval and Pass@4 are unchanged
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

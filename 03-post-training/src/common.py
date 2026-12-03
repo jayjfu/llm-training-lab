@@ -32,6 +32,7 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configs", nargs="+", required=True)
     parser.add_argument("--resume", action="store_true", help="resume from the latest checkpoint-* of each run")
+    parser.add_argument("--max_steps", type=int, default=None, help="override train.max_steps (to extend a keep_checkpoint run)")
     args = parser.parse_args()
     configs, config_paths = [], []
     for config_path in map(Path, args.configs):
@@ -39,6 +40,8 @@ def parse_args():
             continue
         config = read_yaml(config_path)
         config.setdefault("run_name", config_path.stem)
+        if args.max_steps is not None:
+            config["train"]["max_steps"] = args.max_steps
         if config["model"].startswith("ckpts/"):
             model_path = CKPTS_DIR.parent / config["model"]
             if not model_path.exists():
@@ -135,7 +138,9 @@ def save_final(model, processor, run_dir):
     processor.save_pretrained(final_dir)
 
 
-def save_checkpoint(run_dir, model, optimizer, scheduler, step):
+def save_checkpoint(run_dir, model, optimizer, scheduler, step, name="checkpoint.pt"):
+    """Full training state. name: checkpoint.pt (the resumable one, overwritten) or a kept file such as
+    trunk_checkpoints/step-<N>.pt, from which branch runs start."""
     state = {
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
@@ -144,9 +149,29 @@ def save_checkpoint(run_dir, model, optimizer, scheduler, step):
         "rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
     }
-    temporary_path = run_dir / "checkpoint.pt.tmp"
+    path = run_dir / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_name(path.name + ".tmp")
     torch.save(state, temporary_path)
-    temporary_path.replace(run_dir / "checkpoint.pt")
+    temporary_path.replace(path)
+
+
+def load_branch_start(path, model, optimizer):
+    """Weights, optimizer state and RNG of another run's kept checkpoint, without its schedule. Returns its step."""
+    state = torch.load(path, map_location="cpu", weights_only=False)
+    model.load_state_dict(state["model"])
+    optimizer.load_state_dict(state["optimizer"])
+    torch.set_rng_state(state["rng"])
+    if state["cuda_rng"] is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(state["cuda_rng"])
+    return state["step"]
+
+
+def last_logged_step(run_dir):
+    """The last step in a run's metrics.jsonl, or 0."""
+    path = run_dir / "metrics.jsonl"
+    lines = path.read_text().splitlines() if path.exists() else []
+    return json.loads(lines[-1])["step"] if lines else 0
 
 
 def load_checkpoint(run_dir, model, optimizer, scheduler):

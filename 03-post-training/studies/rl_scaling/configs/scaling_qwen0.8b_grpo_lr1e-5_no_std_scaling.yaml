@@ -1,0 +1,5 @@
+defaults: _base.yaml  # Dr. GRPO: it moved 4x less than the base in 300 steps of the grounding study, so it needs the longer run
+model: Qwen/Qwen3.5-0.8B
+train:
+  scale_rewards: false  # advantage = reward - group mean, not divided by the group std
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]
