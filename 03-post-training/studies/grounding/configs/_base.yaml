@@ -30,7 +30,7 @@ train:
   vllm_gpu_memory_utilization: 0.2
   vllm_max_model_len: 4096
   save_steps: 50  # resumable checkpoint.pt (overwritten)
-  snapshot_steps: 50  # kept bf16 merged weights in step-<N>/, scored afterwards by studies/grounding/eval_checkpoints.py
+  snapshot_steps: 50  # kept bf16 merged weights in step-<N>/, scored afterwards by studies/grounding/src/eval_checkpoints.py
   eval_steps: 0  # N = also evaluate in the training loop
   eval_per_dataset: 500  # in-loop eval only: expressions per val split (0 = all)
   log_rollouts_every: 50

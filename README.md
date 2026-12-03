@@ -2,6 +2,9 @@
 
 ### A hands-on lab for building, running, and comparing every stage of LLM training: pretraining, midtraining, post-training, evaluation, and optimization, plus notes and comparisons of frontier models.
 
+- [Visual Grounding with Reinforcement Learning](03-post-training/studies/grounding/README.md): post-training a small
+  vision-language model for visual grounding with GRPO, its variants, SFT before GRPO, and distillation from larger teachers.
+
 *(Work in Progress: This repository is currently under active development.)*
 
 ## Introduction

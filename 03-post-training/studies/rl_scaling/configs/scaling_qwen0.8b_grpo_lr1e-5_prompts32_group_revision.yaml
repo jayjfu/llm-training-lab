@@ -1,0 +1,8 @@
+defaults: _base.yaml  # the two step 6 changes that raise Pass@4 at no cost in accuracy, together
+model: Qwen/Qwen3.5-0.8B
+train:
+  prompts_per_step: 32  # 32 prompts x 8 samples per step
+  group_revision: true  # when all 8 samples of a prompt miss, sample 8 more from a revision prompt that shows the failed boxes
+  group_revision_max_swaps: 4  # revised samples that hit replace at most this many of the group's worst samples
+  group_revision_max_boxes: 4  # distinct failed boxes listed in the revision prompt
+  trunk_checkpoint_steps: [150, 300, 600, 1200, 2400]  # the same budgets as the 32-prompt trunk

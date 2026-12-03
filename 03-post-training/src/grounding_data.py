@@ -84,7 +84,7 @@ def balanced_train_samples(prompts_per_dataset, seed, datasets=tuple(REPOS)):
 
 def hard_train_samples(prompts_per_dataset, seed, scores_path, datasets=tuple(REPOS), hard_fraction=1.0):
     """Like balanced_train_samples, but only prompts whose scored samples disagree on a hit: at least one sampled box
-    with IoU >= 0.5 and at least one below (scores from studies/grounding/score_train_pool.py).
+    with IoU >= 0.5 and at least one below (scores from studies/grounding/src/score_train_pool.py).
     hard_fraction < 1 fills the rest of each dataset's share with uniformly drawn train prompts (mixed sampling)."""
     disagree = set()
     for line in open(scores_path):

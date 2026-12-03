@@ -1,0 +1,8 @@
+defaults: _base.yaml  # model size: the base trunk on Qwen3.5-2B
+model: Qwen/Qwen3.5-2B
+train:
+  train_dtype: bfloat16  # the settings that fit a larger model next to its vLLM copy
+  reference: adapter_off  # KL reference from the policy's base weights, no second model
+  vllm_gpu_memory_utilization: 0.3
+  micro_batch_size: 4
+  no_grad_batch_size: 8

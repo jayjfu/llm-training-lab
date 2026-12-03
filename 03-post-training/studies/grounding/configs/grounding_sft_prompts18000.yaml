@@ -20,4 +20,4 @@ train:
   eval_per_dataset: 500  # val loss on 1,500 dev expressions
   eval_steps: 225
   save_steps: 225
-  snapshot_steps: 225  # step-<N>/ weights, scored afterwards by studies/grounding/eval_checkpoints.py
+  snapshot_steps: 225  # step-<N>/ weights, scored afterwards by studies/grounding/src/eval_checkpoints.py

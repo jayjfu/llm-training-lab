@@ -1,0 +1,12 @@
+defaults: ../scaling_qwen0.8b_grpo_lr1e-5_prompts32_group_revision.yaml  # a 60-step decay that leaves the trunk at step 2400
+run_name: scaling_qwen0.8b_grpo_lr1e-5_prompts32_group_revision_branch_step2400
+train:
+  branch_from: scaling_qwen0.8b_grpo_lr1e-5_prompts32_group_revision
+  branch_step: 2400
+  max_steps: 60
+  lr_schedule: linear_decay
+  warmup_steps: 0
+  snapshot_steps: 0
+  save_steps: 0
+  trunk_checkpoint_steps: []
+  keep_checkpoint: false

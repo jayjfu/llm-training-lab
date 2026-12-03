@@ -1,0 +1,12 @@
+defaults: ../scaling_qwen2b_grpo_lr1e-5.yaml  # a 60-step decay that leaves the trunk at step 4800
+run_name: scaling_qwen2b_grpo_lr1e-5_branch_step4800
+train:
+  branch_from: scaling_qwen2b_grpo_lr1e-5
+  branch_step: 4800
+  max_steps: 60
+  lr_schedule: linear_decay
+  warmup_steps: 0
+  snapshot_steps: 0
+  save_steps: 0
+  trunk_checkpoint_steps: []
+  keep_checkpoint: false

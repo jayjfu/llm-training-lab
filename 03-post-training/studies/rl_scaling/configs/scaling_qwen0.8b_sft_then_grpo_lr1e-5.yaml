@@ -1,0 +1,4 @@
+defaults: _base.yaml  # start model: the base trunk from the SFT model of the grounding study
+model: ckpts/grounding_sft_prompts18000/final  # start and KL reference
+train:
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

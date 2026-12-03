@@ -1,0 +1,8 @@
+defaults: _base.yaml  # infrastructure check: 20 steps in one go
+model: Qwen/Qwen3.5-0.8B
+train:
+  max_steps: 20
+  warmup_steps: 4
+  snapshot_steps: 0
+  trunk_checkpoint_steps: [10]
+  log_rollouts_every: 1

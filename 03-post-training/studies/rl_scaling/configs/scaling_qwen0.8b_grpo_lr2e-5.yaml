@@ -1,0 +1,5 @@
+defaults: _base.yaml  # learning rate: the base trunk at twice the rate
+model: Qwen/Qwen3.5-0.8B
+train:
+  learning_rate: 2.0e-5
+  trunk_checkpoint_steps: [300, 600, 1200, 2400]

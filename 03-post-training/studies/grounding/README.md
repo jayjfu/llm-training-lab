@@ -734,49 +734,49 @@ From `03-post-training/`:
 
 ```bash
 # zero-shot baselines
-python studies/grounding/grounding_eval.py --model Qwen/Qwen3.5-0.8B --output_dir results/instruct/grounding
-python studies/grounding/grounding_eval.py --model Qwen/Qwen3.5-2B --output_dir results/instruct_2b/grounding
+python studies/grounding/src/grounding_eval.py --model Qwen/Qwen3.5-0.8B --output_dir results/instruct/grounding
+python studies/grounding/src/grounding_eval.py --model Qwen/Qwen3.5-2B --output_dir results/instruct_2b/grounding
 
 # train each run, then score every saved checkpoint on the dev subset
-bash studies/grounding/run_and_eval.sh grounding_lr1e-5_cosine grounding_lr1e-5_wsd grounding_lr2e-5_cosine \
+bash studies/grounding/src/run_and_eval.sh grounding_lr1e-5_cosine grounding_lr1e-5_wsd grounding_lr2e-5_cosine \
     grounding_lr2e-5_wsd grounding_lr5e-6_cosine grounding_lr5e-6_wsd
-bash studies/grounding/run_and_eval.sh grounding_reward_iou_hit grounding_reward_giou
-python studies/grounding/plot_dev_curves.py --runs <run> [<run> ...]
-python studies/grounding/plot_dev_curves.py --runs <run> [<run> ...] --labels <label> [...] --families <family> [...] \
+bash studies/grounding/src/run_and_eval.sh grounding_reward_iou_hit grounding_reward_giou
+python studies/grounding/src/plot_dev_curves.py --runs <run> [<run> ...]
+python studies/grounding/src/plot_dev_curves.py --runs <run> [<run> ...] --labels <label> [...] --families <family> [...] \
     --title "Dev subset Acc@0.5 by GRPO variant" --output studies/grounding/figures/dev_curves_grpo_variants.png    # one color per family
-bash studies/grounding/run_and_eval.sh grounding_combo_hard_token grounding_combo_token_reuse grounding_combo_mixed_token
+bash studies/grounding/src/run_and_eval.sh grounding_combo_hard_token grounding_combo_token_reuse grounding_combo_mixed_token
 
-python studies/grounding/plot_dev_curves.py --runs grounding_lr1e-5_wsd grounding_reward_iou_hit grounding_reward_giou \
+python studies/grounding/src/plot_dev_curves.py --runs grounding_lr1e-5_wsd grounding_reward_iou_hit grounding_reward_giou \
     --labels "IoU" "IoU + hit" "GIoU" --families base iou_hit giou --title "Dev subset Acc@0.5 by reward" \
     --output studies/grounding/figures/dev_curves_reward.png
 
 # SFT on gold boxes, then GRPO from the SFT model
 python src/sft_grounding.py --configs studies/grounding/configs/grounding_sft_prompts18000.yaml
-python studies/grounding/eval_checkpoints.py --runs grounding_sft_prompts18000
-bash studies/grounding/run_and_eval.sh grounding_sft_then_grpo
+python studies/grounding/src/eval_checkpoints.py --runs grounding_sft_prompts18000
+bash studies/grounding/src/run_and_eval.sh grounding_sft_then_grpo
 
 # group revision: the gate without training, then the run
-python studies/grounding/group_revision_gate.py --model Qwen/Qwen3.5-0.8B --output results/grounding_group_revision_gate/base_model.jsonl
-bash studies/grounding/run_and_eval.sh grounding_group_revision
-bash studies/grounding/run_and_eval.sh grounding_reward_quantile
-python studies/grounding/eval_checkpoints.py --runs <run> [<run> ...] --sample_best 4    # T=1 and Pass@4 at each run's best checkpoint
+python studies/grounding/src/group_revision_gate.py --model Qwen/Qwen3.5-0.8B --output results/grounding_group_revision_gate/base_model.jsonl
+bash studies/grounding/src/run_and_eval.sh grounding_group_revision
+bash studies/grounding/src/run_and_eval.sh grounding_reward_quantile
+python studies/grounding/src/eval_checkpoints.py --runs <run> [<run> ...] --sample_best 4    # T=1 and Pass@4 at each run's best checkpoint
 
 # teacher gate on the dev subset, then distillation in rounds
-python studies/grounding/score_dev_subset.py --model Qwen/Qwen3.5-4B --output results/grounding_teachers/qwen3.5_4b.jsonl
-bash studies/grounding/run_distill.sh grounding_distill_offpolicy_teacher4b grounding_distill_offpolicy_then_onpolicy_teacher4b
+python studies/grounding/src/score_dev_subset.py --model Qwen/Qwen3.5-4B --output results/grounding_teachers/qwen3.5_4b.jsonl
+bash studies/grounding/src/run_distill.sh grounding_distill_offpolicy_teacher4b grounding_distill_offpolicy_then_onpolicy_teacher4b
 
 # RL on the teacher: GRPO on Qwen3.5-2B, its teacher gate, then distillation from it and from zero-shot 2B
-bash studies/grounding/run_and_eval.sh grounding_teacher2b_grpo
-python studies/grounding/score_dev_subset.py --model ckpts/grounding_teacher2b_grpo/final --output results/grounding_teachers/qwen3.5_2b_grpo.jsonl
-bash studies/grounding/run_distill.sh grounding_distill_offpolicy_teacher2b_grpo grounding_distill_offpolicy_then_onpolicy_teacher2b_grpo
-bash studies/grounding/run_distill.sh grounding_distill_offpolicy_teacher2b grounding_distill_offpolicy_then_onpolicy_teacher2b
+bash studies/grounding/src/run_and_eval.sh grounding_teacher2b_grpo
+python studies/grounding/src/score_dev_subset.py --model ckpts/grounding_teacher2b_grpo/final --output results/grounding_teachers/qwen3.5_2b_grpo.jsonl
+bash studies/grounding/src/run_distill.sh grounding_distill_offpolicy_teacher2b_grpo grounding_distill_offpolicy_then_onpolicy_teacher2b_grpo
+bash studies/grounding/src/run_distill.sh grounding_distill_offpolicy_teacher2b grounding_distill_offpolicy_then_onpolicy_teacher2b
 
 # summary figures: one per section, the test figure, sharp against broad, teacher against student
-python studies/grounding/plot_summary_figures.py --without_large_teachers
+python studies/grounding/src/plot_summary_figures.py --without_large_teachers
 
 # selected models: full dev curve, then all splits
-python studies/grounding/eval_checkpoints.py --runs <run> --per_dataset 0
-python studies/grounding/grounding_eval.py --model ckpts/<run>/final --output_dir results/<run>/grounding
+python studies/grounding/src/eval_checkpoints.py --runs <run> --per_dataset 0
+python studies/grounding/src/grounding_eval.py --model ckpts/<run>/final --output_dir results/<run>/grounding
 ```
 
 ## Reference
