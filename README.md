@@ -4,6 +4,8 @@
 
 - [Visual Grounding with Reinforcement Learning](03-post-training/studies/grounding/README.md): post-training a small
   vision-language model for visual grounding with GRPO, its variants, SFT before GRPO, and distillation from larger teachers.
+- [RL Scaling](03-post-training/studies/rl_scaling/README.md): scaling GRPO on visual grounding with more training steps
+  and a larger model, and testing recipes for stability, efficiency and a higher ceiling.
 
 *(Work in Progress: This repository is currently under active development.)*
 
@@ -79,7 +81,15 @@ Coding benchmarks, pass@1 (greedy):
 - SFT before GRPO gives the best model (84.09), level with zero-shot Qwen3.5-2B.
 - Distillation from a GRPO-trained 2B teacher reaches 83.91 without gold boxes.
 
-A second study covers [coding with RL](03-post-training/studies/coding/README.md).
+**RL scaling study:** We continue the grounding study and train Qwen3.5-0.8B and Qwen3.5-2B with GRPO for up to 4,800 steps. Details are in [studies/rl_scaling](03-post-training/studies/rl_scaling/README.md).
+
+![Acc@0.5 of the RL scaling study: fitted, extrapolated, verified](03-post-training/studies/rl_scaling/figures/scaling_fit.png)
+
+- More steps and a larger model both help, and the larger model helps more. 0.8B flattens near 86.6 dev Acc@0.5, while 2B reaches 90.7 and is still rising.
+- A curve fitted to 2,400 steps predicts Acc@0.5 one doubling ahead.
+- A larger batch with group revision is the best recipe. It raises Pass@4 and training efficiency on both models.
+
+Another study covers [coding with RL](03-post-training/studies/coding/README.md).
 
 ## Evaluation
 Run a full local evaluation suite with Inspect AI and vLLM, or a quick GSM8K / MMLU check:
