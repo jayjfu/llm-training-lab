@@ -16,6 +16,8 @@ Distillation from the GRPO-trained teacher comes close without any gold box for 
    Group revision and a quantile-ranked reward do not raise accuracy.
 4. **Distilling from larger and RL-trained teachers, without gold boxes.** Off-policy, then on-policy distillation from a zero-shot 4B teacher ends slightly below GRPO.
    Training a 2B teacher with GRPO first lifts its student to the level of GRPO on 0.8B itself (test 83.91 against 83.97).
+5. **Scaling GRPO with more steps and a larger model.** The follow-up study [RL Scaling](../rl_scaling/README.md) trains 0.8B and 2B for up to 4,800 steps.
+   More steps and a larger model both help, and the larger model helps more. No recipe change clearly raises greedy accuracy.
 
 ![Test Acc@0.5](figures/summary_test.png)
 

@@ -1,0 +1,12 @@
+defaults: ../scaling_qwen2b_grpo_lr1e-5_prompts32_group_revision.yaml  # the control of the decay branch at step 600: 60 steps at the constant rate
+run_name: scaling_qwen2b_grpo_lr1e-5_prompts32_group_revision_control_step600
+train:
+  branch_from: scaling_qwen2b_grpo_lr1e-5_prompts32_group_revision
+  branch_step: 600
+  max_steps: 60
+  lr_schedule: constant
+  warmup_steps: 0
+  snapshot_steps: 0
+  save_steps: 0
+  trunk_checkpoint_steps: []
+  keep_checkpoint: false
