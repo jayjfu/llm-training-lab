@@ -142,6 +142,30 @@ Details are in [studies/grounding](studies/grounding/README.md).
 - Distillation from a zero-shot 4B teacher ends slightly below GRPO (83.25). GRPO on the teacher first helps: it lifts Qwen3.5-2B from 83.86 to 87.65, and its student reaches 83.91 without gold boxes.
 - Every RL run ends at about the same point, and 7–8% of answers still box the wrong object.
 
+### RL Scaling
+Details are in [studies/rl_scaling](studies/rl_scaling/README.md). This study continues the visual grounding study.
+
+**Task.** The same grounding task. We ask how GRPO scales with training steps and model size, and which recipe changes help.
+
+**What we do.**
+- Scaling: the base recipe on Qwen3.5-0.8B and Qwen3.5-2B, each as one constant-rate run to 4,800 steps, with a fitted curve that is checked on later steps.
+- Learning-rate decay: a 60-step decay from every budget, against 60 more steps at the constant rate.
+- Recipes for stability and efficiency on 0.8B: learning rate, LoRA rank, the KL penalty, a KL-reference reset, and an SFT start.
+- Recipes for a higher ceiling on 0.8B: a larger batch, rollout temperature, group revision, and no std scaling.
+- Verification: the best combination on 0.8B, then on 2B.
+
+**Results.** Dev subset Acc@0.5 of the base recipe on both models:
+
+![Acc@0.5 of the RL scaling study: fitted, extrapolated, verified](studies/rl_scaling/figures/scaling_fit.png)
+
+**Findings.**
+- More steps and a larger model both help. 0.8B flattens near 86.6 after 2,400 steps, and 2B reaches 90.7 at 4,800 steps and is still rising.
+- More steps do not replace a larger model: 2B after 300 steps is above every 0.8B run.
+- A curve fitted to 2,400 steps predicts Acc@0.5 at 4,800 steps within 0.1 point.
+- A 60-step decay is slightly better than its constant-rate control (about 0.15 point).
+- The KL penalty is needed. A higher learning rate and a larger adapter are worse, and an SFT start helps only in short runs.
+- A larger batch with group revision is the best recipe. It raises Pass@4 at every budget on both models, and it is ahead of the base at half the rollout samples.
+
 ## Reference
 
 ### Papers, Reports and Blogs
